@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DPI / PPI Calculator — top 10 resolutions</title>
+<meta name="description" content="Calculate display PPI (pixels per inch), dot pitch, megapixels and aspect ratio from resolution and diagonal size. Quick presets for the 10 most used resolutions.">
+<style>
+	/* ============ design tokens ============ */
+	:root {
+		--bg: #f4f6fb;
+		--bg-accent: radial-gradient(1200px 500px at 70% -10%, rgba(99,102,241,.14), transparent 60%);
+		--card: #ffffff;
+		--card-border: #e3e7f2;
+		--text: #1c2233;
+		--text-dim: #5d6a85;
+		--text-faint: #93a0bd;
+		--input-bg: #f2f5fc;
+		--input-border: #d8deee;
+		--accent: #5b5ff0;
+		--accent-soft: rgba(91,95,240,.10);
+		--accent-text: #4a4ee0;
+		--good: #16a34a;
+		--shadow: 0 1px 2px rgba(23,30,54,.05), 0 8px 24px -12px rgba(23,30,54,.18);
+		--radius: 16px;
+		color-scheme: light;
+	}
+	[data-theme="dark"] {
+		--bg: #0d1120;
+		--bg-accent: radial-gradient(1200px 500px at 70% -10%, rgba(129,140,248,.16), transparent 60%);
+		--card: #161b2e;
+		--card-border: #262d47;
+		--text: #e8ecf8;
+		--text-dim: #a4aec9;
+		--text-faint: #6b7699;
+		--input-bg: #10142a;
+		--input-border: #2b3353;
+		--accent: #818cf8;
+		--accent-soft: rgba(129,140,248,.14);
+		--accent-text: #a5b0ff;
+		--good: #4ade80;
+		--shadow: 0 1px 2px rgba(0,0,0,.35), 0 12px 30px -14px rgba(0,0,0,.5);
+		color-scheme: dark;
+	}
+
+	* { box-sizing: border-box; }
+	html { scroll-behavior: smooth; }
+	body {
+		margin: 0;
+		font: 16px/1.55 "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+		background: var(--bg) var(--bg-accent) no-repeat fixed;
+		color: var(--text);
+		-webkit-font-smoothing: antialiased;
+	}
+	.wrap { max-width: 1060px; margin: 0 auto; padding: 28px 20px 60px; }
+	.num { font-variant-numeric: tabular-nums; }
+	b.num { font-weight: 700; }
+
+	/* ============ header ============ */
+	header.top {
+		display: flex; align-items: center; justify-content: space-between;
+		gap: 16px; margin-bottom: 28px;
+	}
+	.brand { display: flex; align-items: center; gap: 13px; min-width: 0; }
+	.logo {
+		width: 44px; height: 44px; flex: none; border-radius: 12px;
+		background: linear-gradient(135deg, #6366f1, #8b5cf6);
+		display: grid; place-items: center;
+		box-shadow: 0 4px 14px -4px rgba(99,102,241,.55);
+	}
+	.logo svg { width: 24px; height: 24px; }
+	h1 { font-size: 22px; line-height: 1.2; margin: 0; letter-spacing: -.01em; }
+	h1 a { color: inherit; text-decoration: none; }
+	.subtitle { margin: 2px 0 0; font-size: 13px; color: var(--text-dim); }
+	.theme-btn {
+		flex: none; width: 40px; height: 40px; border-radius: 11px;
+		border: 1px solid var(--card-border); background: var(--card);
+		color: var(--text-dim); cursor: pointer; font-size: 17px;
+		display: grid; place-items: center;
+		transition: border-color .15s, transform .15s;
+	}
+	.theme-btn:hover { border-color: var(--accent); transform: translateY(-1px); }
+	.theme-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+	/* ============ cards ============ */
+	.card {
+		background: var(--card);
+		border: 1px solid var(--card-border);
+		border-radius: var(--radius);
+		box-shadow: var(--shadow);
+	}
+	.card-head {
+		display: flex; align-items: center; justify-content: space-between;
+		gap: 12px; flex-wrap: wrap;
+		padding: 18px 22px;
+		border-bottom: 1px solid var(--card-border);
+	}
+	.card-head h2 { font-size: 15px; margin: 0; font-weight: 600; }
+	.card-head .hint { font-size: 12.5px; color: var(--text-faint); }
+
+	/* ============ inputs ============ */
+	.inputs {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+		gap: 18px;
+		padding: 22px;
+		align-items: end;
+	}
+	.field { min-width: 0; }
+	.field label {
+		display: block; font-size: 12px; font-weight: 600;
+		text-transform: uppercase; letter-spacing: .06em;
+		color: var(--text-dim); margin-bottom: 7px;
+	}
+	.field .box { position: relative; min-width: 0; }
+	.field input {
+		width: 100%; padding: 12px 44px 12px 14px;
+		font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums;
+		color: var(--text); background: var(--input-bg); min-width: 0;
+		border: 1px solid var(--input-border); border-radius: 11px;
+		transition: border-color .15s, box-shadow .15s;
+		appearance: textfield;
+	}
+	.field input::-webkit-outer-spin-button,
+	.field input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+	.field input:focus {
+		outline: none; border-color: var(--accent);
+		box-shadow: 0 0 0 3px var(--accent-soft);
+	}
+	.field input.invalid { border-color: #e5484d; box-shadow: 0 0 0 3px rgba(229,72,77,.15); }
+	.field .unit {
+		position: absolute; right: 13px; top: 50%; transform: translateY(-50%);
+		font-size: 12.5px; font-weight: 600; color: var(--text-faint); pointer-events: none;
+	}
+	.field .note { margin-top: 6px; font-size: 12px; color: var(--text-faint); min-height: 1em; }
+
+	/* segmented control */
+	.seg { display: inline-flex; background: var(--input-bg); border: 1px solid var(--input-border); border-radius: 10px; padding: 3px; }
+	.seg button {
+		appearance: none; border: 0; background: transparent; cursor: pointer;
+		font: inherit; font-size: 13px; font-weight: 600; color: var(--text-dim);
+		padding: 6px 13px; border-radius: 7px; transition: background .15s, color .15s;
+	}
+	.seg button[aria-pressed="true"] { background: var(--card); color: var(--accent-text); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+	.seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+	.btn {
+		appearance: none; cursor: pointer; border: 1px solid var(--card-border);
+		background: var(--card); color: var(--text-dim);
+		font: inherit; font-size: 13.5px; font-weight: 600;
+		padding: 9px 15px; border-radius: 10px;
+		transition: border-color .15s, color .15s, transform .15s;
+		white-space: nowrap;
+	}
+	.btn:hover { border-color: var(--accent); color: var(--accent-text); transform: translateY(-1px); }
+	.btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+	.btn.primary { background: var(--accent); border-color: transparent; color: #fff; }
+	.btn.primary:hover { color: #fff; filter: brightness(1.08); }
+
+	/* ============ results ============ */
+	.results { border-top: 1px solid var(--card-border); padding: 24px 22px 26px; }
+	.hero { display: grid; grid-template-columns: auto 1fr; gap: 10px 30px; align-items: end; }
+	.ppi-block .label { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--text-dim); }
+	.ppi-block .value { font-size: 58px; font-weight: 800; letter-spacing: -.02em; line-height: 1.05; font-variant-numeric: tabular-nums; }
+	.ppi-block .value small { font-size: 20px; font-weight: 600; color: var(--text-faint); margin-left: 6px; }
+
+	/* sharpness meter */
+	.meter { width: 100%; max-width: 520px; margin-bottom: 6px; }
+	.meter .track {
+		position: relative; height: 10px; border-radius: 99px;
+		background: linear-gradient(90deg, hsl(0,55%,55%), hsl(60,50%,50%), hsl(120,45%,45%), hsl(160,60%,45%), hsl(210,65%,50%));
+		overflow: hidden;
+	}
+	.meter .marker {
+		position: absolute; top: -3px; width: 4px; height: 16px; border-radius: 3px;
+		background: #fff; box-shadow: 0 0 0 2px rgba(0,0,0,.45); transform: translateX(-2px);
+		transition: left .25s ease;
+	}
+	.meter .scale { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--text-faint); margin-top: 7px; }
+	.verdict { font-size: 13px; color: var(--text-dim); margin-top: 10px; }
+	.verdict b { color: var(--text); }
+
+	/* stat tiles */
+	.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 22px; }
+	.stat {
+		background: var(--input-bg); border: 1px solid var(--card-border);
+		border-radius: 12px; padding: 12px 14px;
+	}
+	.stat .k { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--text-faint); }
+	.stat .v { font-size: 18px; font-weight: 700; margin-top: 3px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+	.stat .v small { font-size: 12px; font-weight: 500; color: var(--text-dim); }
+
+	.sentence { margin-top: 18px; font-size: 14px; color: var(--text-dim); line-height: 1.7; }
+	.sentence b { color: var(--text); }
+
+	/* ============ resolution chips ============ */
+	section.presets { margin-top: 34px; }
+	.presets .card-head { border-bottom: 0; padding-bottom: 6px; }
+	.chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; padding: 4px 22px 22px; }
+	.chip {
+		appearance: none; text-align: left; cursor: pointer; font: inherit;
+		background: var(--input-bg); border: 1px solid var(--card-border);
+		border-radius: 13px; padding: 13px 14px 12px; color: var(--text);
+		position: relative;
+		transition: border-color .15s, transform .15s, box-shadow .15s;
+	}
+	.chip:hover { border-color: var(--accent); transform: translateY(-2px); box-shadow: var(--shadow); }
+	.chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+	.chip.active { border-color: var(--accent); background: var(--accent-soft); }
+	.chip.active::after {
+		content: "✓"; position: absolute; top: 9px; right: 11px;
+		font-size: 12px; font-weight: 700; color: var(--accent-text);
+	}
+	.chip .dot {
+		display: inline-block; width: 9px; height: 9px; border-radius: 99px;
+		margin-right: 7px; vertical-align: 2px;
+		box-shadow: 0 0 0 2px var(--card);
+	}
+	.chip .res { display: block; font-size: 16.5px; font-weight: 700; font-variant-numeric: tabular-nums; }
+	.chip .sub { display: block; font-size: 12px; color: var(--text-dim); margin-top: 2px; }
+	.chip .bar { display: block; height: 4px; border-radius: 99px; background: var(--card-border); margin-top: 11px; overflow: hidden; }
+	.chip .bar span { display: block; height: 100%; border-radius: 99px; background: var(--accent); }
+	.chip .pct { display: block; font-size: 11.5px; color: var(--text-faint); margin-top: 6px; }
+
+	/* ============ footer ============ */
+	footer { margin-top: 40px; font-size: 13px; color: var(--text-faint); }
+	footer p { margin: 6px 0; }
+	footer kbd {
+		font: inherit; font-size: 12px; padding: 1px 6px; border-radius: 5px;
+		border: 1px solid var(--card-border); background: var(--card);
+	}
+
+	/* ============ responsive ============ */
+	@media (max-width: 820px) {
+		.inputs { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+		.inputs .field:nth-child(3) { grid-column: 1 / -1; }
+		.hero { grid-template-columns: 1fr; }
+		.meter { max-width: none; }
+	}
+	@media (max-width: 520px) {
+		.inputs { grid-template-columns: minmax(0, 1fr); }
+		.inputs .field:nth-child(3) { grid-column: auto; }
+		.chips { grid-template-columns: 1fr 1fr; }
+		.ppi-block .value { font-size: 44px; }
+	}
+	@media (prefers-reduced-motion: reduce) {
+		* { transition: none !important; }
+	}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+	<header class="top">
+		<div class="brand">
+			<div class="logo" aria-hidden="true">
+				<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round">
+					<rect x="3" y="4" width="18" height="13" rx="2"/>
+					<path d="M8 21h8M12 17v4M7 8h4"/>
+				</svg>
+			</div>
+			<div>
+				<h1>DPI / PPI Calculator</h1>
+				<p class="subtitle">Pixels-per-inch, dot pitch &amp; aspect ratio for displays with square pixels.</p>
+			</div>
+		</div>
+		<button class="theme-btn" id="themeBtn" title="Toggle light / dark theme" aria-label="Toggle light / dark theme">🌙</button>
+	</header>
+
+	<noscript><div class="card" style="padding:14px 20px"><b>JavaScript required.</b> This calculator needs JavaScript.</div></noscript>
+
+	<!-- ============ calculator card ============ -->
+	<main class="card">
+		<div class="card-head">
+			<h2>Screen data</h2>
+			<div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+				<button class="btn" id="detectBtn" title="Use your browser's current screen resolution">🖥 My screen</button>
+				<button class="btn" id="shareBtn" title="Copy a shareable link to this calculation">🔗 Copy link</button>
+			</div>
+		</div>
+
+		<form class="inputs" id="form" onsubmit="return false">
+			<div class="field">
+				<label for="hor">Horizontal</label>
+				<div class="box">
+					<input id="hor" class="num" type="number" min="1" max="100000" step="1" value="1920" inputmode="numeric">
+					<span class="unit">px</span>
+				</div>
+				<div class="note" id="noteHor">&nbsp;</div>
+			</div>
+			<div class="field">
+				<label for="vert">Vertical</label>
+				<div class="box">
+					<input id="vert" class="num" type="number" min="1" max="100000" step="1" value="1080" inputmode="numeric">
+					<span class="unit">px</span>
+				</div>
+				<div class="note" id="noteVert">&nbsp;</div>
+			</div>
+			<div class="field">
+				<label for="diag">Diagonal</label>
+				<div class="box">
+					<input id="diag" class="num" type="number" min="0.5" max="200" step="0.1" value="24" inputmode="decimal">
+					<span class="unit" id="diagUnit">in</span>
+				</div>
+				<div class="note" id="noteDiag">&nbsp;</div>
+			</div>
+			<div class="seg" role="group" aria-label="Diagonal unit">
+				<button type="button" id="unitIn" aria-pressed="true">inches</button>
+				<button type="button" id="unitCm" aria-pressed="false">cm</button>
+			</div>
+		</form>
+
+		<div class="results" aria-live="polite">
+			<div class="hero">
+				<div class="ppi-block">
+					<div class="label">Pixels per inch</div>
+					<div class="value num" id="bigPpi">—<small>PPI</small></div>
+				</div>
+				<div class="meter">
+					<div class="track"><div class="marker" id="marker" style="left:0%"></div></div>
+					<div class="scale"><span>coarse · 50</span><span>sharp · 450+</span></div>
+					<div class="verdict" id="verdict"></div>
+				</div>
+			</div>
+
+			<div class="stats">
+				<div class="stat"><div class="k">Dot pitch</div><div class="v num" id="stPitch">—</div></div>
+				<div class="stat"><div class="k">Megapixels</div><div class="v num" id="stMp">—</div></div>
+				<div class="stat"><div class="k">Aspect ratio</div><div class="v" id="stAspect">—</div></div>
+				<div class="stat"><div class="k">Display size</div><div class="v num" id="stSize">—</div></div>
+				<div class="stat"><div class="k">Area</div><div class="v num" id="stArea">—</div></div>
+				<div class="stat"><div class="k">Pixels / in²</div><div class="v num" id="stSq">—</div></div>
+			</div>
+
+			<p class="sentence" id="sentence"></p>
+		</div>
+	</main>
+
+	<!-- ============ top 10 presets ============ -->
+	<section class="presets">
+		<div class="card">
+			<div class="card-head">
+				<h2>Top 10 most used resolutions</h2>
+				<span class="hint">Share of displays worldwide · dot color = resulting PPI</span>
+			</div>
+			<div class="chips" id="chips"></div>
+		</div>
+	</section>
+
+	<footer>
+		<p>Share this calculation with <kbd>#</kbd> links, e.g. <code id="hashExample"></code> — or just click a preset and hit <b>Copy link</b>.</p>
+		<p>Tip: for VR HMDs, PPI is rather unimportant — what matters is PPD (pixels per degree) after optics.</p>
+		<p>Remake of <a href="https://www.sven.de/dpi/" style="color:inherit">sven.de/dpi</a>, restricted to the 10 most used resolutions. Calculations follow the same formulas.</p>
+	</footer>
+	</div>
+
+<script>
+/* ================= helpers ================= */
+const $ = id => document.getElementById(id);
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const round2 = i => Math.round(i * 100) / 100;
+function fmt(n, d = 2) {
+	if (!isFinite(n)) return "—";
+	return n.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
+}
+function gcd(a, b) { a = Math.abs(a); b = Math.abs(b); while (b) { [a, b] = [b, a % b]; } return a; }
+
+/* ================= core math (same as sven.de/dpi) ================= */
+function calcDpi(x, y, diag) {
+	const ratio = y / x;
+	const xd = Math.sqrt(diag * diag / (1 + ratio * ratio));
+	const yd = xd * ratio;
+	return {
+		xd, yd,
+		wCm: 2.54 * xd, hCm: 2.54 * yd,
+		areaIn: xd * yd, areaCm: xd * yd * 2.54 * 2.54,
+		xppi: x / xd,
+		yppi: yd ? y / yd : Infinity,
+		dotPitch: 25.4 / (x / xd),
+		sqppi: (x / xd) * (yd ? y / yd : 0)
+	};
+}
+
+const RATIOS = [
+	["1:1", 1], ["5:4", 5 / 4], ["4:3", 4 / 3], ["1.43:1", 1.43], ["3:2", 3 / 2],
+	["3:4", 3 / 4], ["16:10", 16 / 10], ["16:9", 16 / 9], ["16:18", 8 / 9],
+	["19.5:9", 19.5 / 9], ["20:9", 20 / 9], ["21:9", 21 / 9], ["22:9", 22 / 9],
+	["32:9", 32 / 9], ["32:10", 32 / 10], ["24:10", 24 / 10], ["14:9", 14 / 9]
+];
+function aspectName(x, y) {
+	if (x <= 0 || y <= 0) return "—";
+	const r = x / y;
+	for (const [name, v] of RATIOS) {
+		if (Math.abs(v / r - 1) < 0.016) return name;   // 1.6% tolerance, as original
+	}
+	const g = gcd(x, y) || 1;
+	return (x / g) + ":" + (y / g);
+}
+
+/* HSV → RGB (ported from the original) */
+function hsvToRgb(h, s, v) {
+	h /= 60; const i = Math.floor(h), f = h - i;
+	const p = v * (1 - s), q = v * (1 - s * f), t = v * (1 - s * (1 - f));
+	const rgb = [[v, t, p], [q, v, p], [p, v, t], [p, q, v], [v, q, t], [t, v, p]][i];
+	return rgb.map(c => Math.round(c * 255));
+}
+/* Color by PPI, same idea as the original: green ≈ ≤100 PPI, red ≈ ≥320 PPI */
+function ppiColor(ppi) {
+	let hue = 150 - Math.min(180, Math.max(0, (ppi - 100) / (400 - 72) * 120));
+	if (hue < 0) hue += 360;
+	return hsvToRgb(hue, 0.25, 1);
+}
+
+/* ================= top 10 resolutions =================
+   Usage share from the Steam Hardware Survey / common web-analytics
+   dashboards (desktop + laptop panels). Diagonal = typical panel size. */
+const RESOLUTIONS = [
+	{ w: 1920, h: 1080, name: "FHD / 1080p",     diag: 24,   usage: 46 },
+	{ w: 2560, h: 1440, name: "QHD / 1440p",     diag: 27,   usage: 7  },
+	{ w: 1366, h: 768,  name: "HD (laptops)",    diag: 15.6, usage: 6  },
+	{ w: 1536, h: 864,  name: "HD+ (laptops)",   diag: 15.6, usage: 6  },
+	{ w: 1600, h: 900,  name: "HD+",             diag: 21.5, usage: 5  },
+	{ w: 1920, h: 1200, name: "WUXGA",           diag: 24,   usage: 4  },
+	{ w: 1680, h: 1050, name: "WSXGA+",          diag: 22,   usage: 3  },
+	{ w: 1280, h: 720,  name: "720p HD",         diag: 21.5, usage: 3  },
+	{ w: 1440, h: 900,  name: "WSXGA",           diag: 20,   usage: 3  },
+	{ w: 1280, h: 800,  name: "WUXGA (mobile)",  diag: 14,   usage: 2  }
+];
+
+/* ================= state & rendering ================= */
+let unit = "in";          // "in" | "cm"
+const hor = $("hor"), vert = $("vert"), diag = $("diag");
+
+function currentInput() {
+	const x = parseInt(hor.value, 10) || 0;
+	const y = parseInt(vert.value, 10) || 0;
+	let d = parseFloat(diag.value) || 0;
+	if (unit === "cm") d = d / 25.4;   // store inches internally
+	return { x, y, d };
+}
+
+function verdictFor(ppi, diagIn) {
+	const sizeFactor = Math.max(1, 1 + (diagIn - 4) / 19);   // like the original's link_color
+	const adjusted = ppi * sizeFactor;
+	if (adjusted < 100) return "<b>Coarse</b> — you may see individual pixels up close; typical of TVs and budget desktop monitors.";
+	if (adjusted < 150) return "<b>Standard</b> — normal desktop-monitor territory; fine at typical desk distance.";
+	if (adjusted < 300) return "<b>Retina territory</b> — pixel-level detail mostly invisible at normal distance.";
+	return "<b>Ultra-sharp</b> — phone/tablet-class density; individual pixels are hard to resolve.";
+}
+
+function update() {
+	const { x, y, d } = currentInput();
+	const okXY = x > 0 && y > 0 && d > 0;
+
+	/* diagonal note (unit conversion) */
+	$("noteDiag").textContent = d > 0
+		? (unit === "in" ? fmt(d * 2.54) + " cm" : fmt(d) + ' in ("')
+		: "…";
+	$("diagUnit").textContent = unit === "in" ? "in" : "cm";
+
+	if (!okXY) {
+		$("bigPpi").innerHTML = "—<small>PPI</small>";
+		$("marker").style.left = "0%";
+		$("verdict").innerHTML = "Enter width, height and diagonal.";
+		["stPitch", "stMp", "stAspect", "stSize", "stArea", "stSq"].forEach(id => $(id).textContent = "—");
+		$("sentence").innerHTML = "";
+		syncHash(); syncChips();
+		return;
+	}
+
+	const r = calcDpi(x, y, d);
+	const hasPpi = x > 0 && y > 0;
+
+	$("bigPpi").innerHTML = hasPpi ? fmt(r.xppi, 1) + "<small>PPI</small>" : "—<small>PPI</small>";
+	if (hasPpi) {
+		$("marker").style.left = (clamp((r.xppi - 50) / (450 - 50), 0, 1) * 100).toFixed(1) + "%";
+		$("verdict").innerHTML = verdictFor(r.xppi, d);
+	}
+
+	$("stPitch").innerHTML = hasPpi ? fmt(r.dotPitch, 3) + " <small>mm</small>" : "—";
+	$("stMp").textContent = fmt(x * y / 1e6, 2);
+	$("stAspect").textContent = aspectName(x, y);
+	$("stSize").innerHTML = fmt(r.xd, 2) + "″ × " + fmt(r.yd, 2) + "″<br><small>" + fmt(r.wCm, 1) + " × " + fmt(r.hCm, 1) + " cm</small>";
+	$("stArea").innerHTML = fmt(r.areaIn, 1) + " in²<br><small>" + fmt(r.areaCm, 0) + " cm²</small>";
+	$("stSq").innerHTML = hasPpi ? fmt(r.sqppi, 0) : "—";
+
+	$("sentence").innerHTML =
+		"Display size <b>" + fmt(r.xd, 2) + "&quot; × " + fmt(r.yd, 2) + "&quot;</b> (" +
+		fmt(r.wCm, 1) + " × " + fmt(r.hCm, 1) + " cm, " + fmt(r.areaCm, 0) + " cm²)" +
+		(hasPpi ? " at <b>" + fmt(r.xppi, 1) + " PPI</b> (y: " + fmt(r.yppi, 1) + "), " +
+		fmt(r.dotPitch, 4) + " mm <a href='https://en.wikipedia.org/wiki/Dot_pitch' style='color:inherit'>dot pitch</a>, " +
+		fmt(r.sqppi, 0) + " PPI², " + fmt(x * y / 1e6, 2) + " MP" : "") + ".";
+
+	syncHash(); syncChips();
+}
+
+/* ---------- hash sync (#w,h,diag) ---------- */
+function syncHash() {
+	const { x, y, d } = currentInput();
+	if (x && y && d) {
+		history.replaceState(null, "", "#" + x + "," + y + "," + (+d.toFixed(3)));
+	}
+}
+function parseHash() {
+	const m = /^#?(\d+)[,x×](\d+)[,x×]([\d.]+)$/.exec(location.hash);
+	if (m) {
+		hor.value = +m[1]; vert.value = +m[2]; diag.value = +m[3];
+		return true;
+	}
+	return false;
+}
+
+/* ---------- preset chips ---------- */
+const maxUsage = Math.max(...RESOLUTIONS.map(r => r.usage));
+function buildChips() {
+	const box = $("chips");
+	box.innerHTML = "";
+	RESOLUTIONS.forEach((res, i) => {
+		const b = document.createElement("button");
+		b.className = "chip";
+		b.type = "button";
+		b.dataset.i = i;
+		b.innerHTML =
+			'<span class="res num"><span class="dot"></span>' + res.w + "×" + res.h + "</span>" +
+			'<span class="sub">' + res.name + " · " + res.diag + '&quot;</span>' +
+			'<span class="bar"><span style="width:' + Math.round(res.usage / maxUsage * 100) + '%"></span></span>' +
+			'<span class="pct">≈ ' + res.usage + "% of displays</span>";
+		b.addEventListener("click", () => {
+			hor.value = res.w; vert.value = res.h;
+			diag.value = unit === "cm" ? +(res.diag * 25.4).toFixed(1) : res.diag;
+			update();
+		});
+		box.appendChild(b);
+	});
+}
+function syncChips() {
+	const { x, y, d } = currentInput();
+	document.querySelectorAll(".chip").forEach(chip => {
+		const res = RESOLUTIONS[chip.dataset.i];
+		const is = res.w === x && res.h === y && Math.abs(res.diag - d) < 0.05;
+		chip.classList.toggle("active", is);
+		const c = isFinite(x) ? ppiColor(calcDpi(x, y, d).xppi) : [148, 163, 184];
+		chip.querySelector(".dot").style.background = "rgb(" + c.join(",") + ")";
+	});
+}
+
+/* ---------- unit segmented control ---------- */
+function setUnit(u) {
+	if (u === unit) return;
+	const v = parseFloat(diag.value);
+	if (v > 0) {
+		diag.value = u === "cm" ? +(v * 25.4).toFixed(1) : +(v / 25.4).toFixed(2);
+	}
+	unit = u;
+	$("unitIn").setAttribute("aria-pressed", String(u === "in"));
+	$("unitCm").setAttribute("aria-pressed", String(u === "cm"));
+	update();
+}
+$("unitIn").addEventListener("click", () => setUnit("in"));
+$("unitCm").addEventListener("click", () => setUnit("cm"));
+
+/* ---------- inputs ---------- */
+[hor, vert, diag].forEach(el => el.addEventListener("input", update));
+
+/* ---------- my screen ---------- */
+$("detectBtn").addEventListener("click", () => {
+	const dpr = window.devicePixelRatio || 1;
+	const w = Math.round(dpr * screen.width), h = Math.round(dpr * screen.height);
+	if (w > 0 && h > 0) {
+		hor.value = w; vert.value = h;
+		if (!diag.value || diag.value <= 0) diag.value = unit === "cm" ? "55.9" : "22";
+		update();
+	}
+});
+
+/* ---------- copy link ---------- */
+$("shareBtn").addEventListener("click", () => {
+	const { x, y, d } = currentInput();
+	const hash = "#" + x + "," + y + "," + (+d.toFixed(3));
+	const url = location.href.split("#")[0] + hash;
+	const btn = $("shareBtn");
+	const done = () => {
+		btn.textContent = "✓ Copied!";
+		setTimeout(() => btn.textContent = "🔗 Copy link", 1400);
+	};
+	if (navigator.clipboard) navigator.clipboard.writeText(url).then(done, done);
+	else { const t = document.createElement("textarea"); t.value = url; document.body.appendChild(t); t.select(); document.execCommand("copy"); t.remove(); done(); }
+});
+
+/* ---------- theme ---------- */
+const themeBtn = $("themeBtn");
+function applyTheme(t) {
+	document.documentElement.dataset.theme = t;
+	themeBtn.textContent = t === "dark" ? "☀️" : "🌙";
+	try { localStorage.setItem("dpi-theme", t); } catch (e) {}
+}
+themeBtn.addEventListener("click", () =>
+	applyTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark"));
+(function initTheme() {
+	let t = "dark";
+	try { t = localStorage.getItem("dpi-theme"); } catch (e) {}
+	if (!t) t = matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+	applyTheme(t);
+})();
+
+/* ---------- footer example + init ---------- */
+$("hashExample").textContent = "#1920,1080,24";
+
+buildChips();
+if (!parseHash()) {
+	/* like the original: prefill with the current screen */
+	const dpr = window.devicePixelRatio || 1;
+	const w = Math.round(dpr * (screen.width || 0)), h = Math.round(dpr * (screen.height || 0));
+	if (w > 0 && h > 0) { hor.value = w; vert.value = h; }
+}
+update();
+</script>
+</body>
+</html>
