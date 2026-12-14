@@ -299,7 +299,7 @@
 	.size-chip:hover .sub { color: var(--text-dim); }
 	.size-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 	/* ============ compare ============ */
-	.cmp { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; padding: 22px; }
+	.cmp { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 18px; padding: 22px; }
 	.cmp .side {
 		background: var(--input-bg); border: 1px solid var(--card-border);
 		border-radius: 12px; padding: 16px; transition: border-color .15s;
@@ -319,6 +319,7 @@
 		.inputs .field:nth-child(3) { grid-column: 1 / -1; }
 		.hero { grid-template-columns: 1fr; }
 		.meter { max-width: none; }
+		.cmp { grid-template-columns: 1fr 1fr; }
 	}
 	@media (max-width: 520px) {
 		.inputs { grid-template-columns: minmax(0, 1fr); }
@@ -472,15 +473,16 @@
 		</div>
 	</section>
 
-	<!-- ============ compare two screens ============ -->
+	<!-- ============ compare three screens ============ -->
 	<section class="cmp-section" style="margin-top:34px">
 		<div class="card">
 			<div class="card-head">
-				<h2>Compare two screens</h2>
-				<div style="display:flex; gap:10px;">
-					<button class="btn" id="fillA" title="Copy current calculator values into Screen A">A ← current</button>
-					<button class="btn" id="fillB" title="Copy current calculator values into Screen B">B ← current</button>
-				</div>
+			<h2>Compare three screens</h2>
+			<div style="display:flex; gap:10px;">
+				<button class="btn" id="fillA" title="Copy current calculator values into Screen A">A ← current</button>
+				<button class="btn" id="fillB" title="Copy current calculator values into Screen B">B ← current</button>
+				<button class="btn" id="fillC" title="Copy current calculator values into Screen C">C ← current</button>
+			</div>
 			</div>
 			<div class="cmp">
 				<div class="side" id="sideA">
@@ -502,6 +504,16 @@
 				</div>
 				<div class="res-p num" id="bP">—<small>PPI</small></div>
 				<div class="verdict" id="bV"></div>
+			</div>
+			<div class="side" id="sideC">
+				<h3>Screen C</h3>
+				<div class="row">
+					<div class="field"><label for="c3W">Width</label><div class="box"><input id="c3W" class="num" type="number" min="1" max="100000" value="3840" inputmode="numeric"><span class="unit">px</span></div></div>
+					<div class="field"><label for="c3H">Height</label><div class="box"><input id="c3H" class="num" type="number" min="1" max="100000" value="2160" inputmode="numeric"><span class="unit">px</span></div></div>
+					<div class="field"><label for="c3D">Diagonal</label><div class="box"><input id="c3D" class="num" type="number" min="0.5" max="200" step="0.1" value="32" inputmode="decimal"><span class="unit">in</span></div></div>
+				</div>
+				<div class="res-p num" id="cP">—<small>PPI</small></div>
+				<div class="verdict" id="cV"></div>
 			</div>
 		</div>
 		<div class="cmp-note">The sharper screen (higher PPI) is highlighted. Diagonal is in inches.</div>
@@ -1037,7 +1049,7 @@ $("printModeB").addEventListener("click", () => setPrintMode("B"));
 ["pxw", "pxh", "pdpi2"].forEach(id => $(id).addEventListener("input", printUpdateB));
 printUpdateA(); printUpdateB();
 
-/* ---------- compare two screens ---------- */
+/* ---------- compare three screens ---------- */
 function cmpSide(side, wId, hId, dId, pId, vId) {
 	const x = parseInt($(wId).value, 10) || 0;
 	const y = parseInt($(hId).value, 10) || 0;
@@ -1053,13 +1065,15 @@ function cmpSide(side, wId, hId, dId, pId, vId) {
 		" · " + fmt(r.dotPitch, 3) + " mm dot pitch · " + fmt(x * y / 1e6, 2) + " MP";
 	return r.xppi;
 }
+const CMP_SIDES = [["A", "aW", "aH", "aD", "aP", "aV"], ["B", "bW", "bH", "bD", "bP", "bV"], ["C", "c3W", "c3H", "c3D", "cP", "cV"]];
 function cmpUpdate() {
-	const a = cmpSide("A", "aW", "aH", "aD", "aP", "aV");
-	const b = cmpSide("B", "bW", "bH", "bD", "bP", "bV");
-	$("sideA").classList.toggle("win", a !== null && b !== null && a > b);
-	$("sideB").classList.toggle("win", a !== null && b !== null && b > a);
+	const ppi = CMP_SIDES.map(s => cmpSide(s[0], s[1], s[2], s[3], s[4], s[5]));
+	const valid = ppi.filter(v => v !== null);
+	const max = valid.length >= 2 ? Math.max(...valid) : null;
+	const soleMax = max !== null && valid.filter(v => v === max).length === 1;
+	CMP_SIDES.forEach((s, i) => $("side" + s[0]).classList.toggle("win", soleMax && ppi[i] === max));
 }
-["aW", "aH", "aD", "bW", "bH", "bD"].forEach(id => $(id).addEventListener("input", cmpUpdate));
+["aW", "aH", "aD", "bW", "bH", "bD", "c3W", "c3H", "c3D"].forEach(id => $(id).addEventListener("input", cmpUpdate));
 function fillFrom(id, wId, hId, dId) {
 	const { x, y, d } = currentInput();
 	$(wId).value = x || 1920; $(hId).value = y || 1080;
@@ -1068,6 +1082,7 @@ function fillFrom(id, wId, hId, dId) {
 }
 $("fillA").addEventListener("click", () => fillFrom("A", "aW", "aH", "aD"));
 $("fillB").addEventListener("click", () => fillFrom("B", "bW", "bH", "bD"));
+$("fillC").addEventListener("click", () => fillFrom("C", "c3W", "c3H", "c3D"));
 cmpUpdate();
 </script>
 <script data-goatcounter="https://allanhal-dpi.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>

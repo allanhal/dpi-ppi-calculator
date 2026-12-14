@@ -1,5 +1,8 @@
 // Mock-DOM test harness for index.html — run: node test.js
 const fs = require("fs");
+const html = fs.readFileSync(__dirname + "/index.html", "utf8");
+const htmlDefaults = {};
+for (const mm of html.matchAll(/<input[^>]*?id="([^"]+)"[^>]*?value="([^"]*)"/g)) htmlDefaults[mm[1]] = mm[2];
 
 class El {
 	constructor(tag) {
@@ -28,7 +31,7 @@ const devButtons = ["phone", "tablet", "monitor", "tv"].map(d => {
 });
 global.document = {
 	documentElement: new El("html"),
-	getElementById(id) { return byId[id] || (byId[id] = new El("input")); },
+	getElementById(id) { if (!byId[id]) { const e = new El("input"); e.value = htmlDefaults[id] || ""; byId[id] = e; } return byId[id]; },
 	createElement(tag) { return new El(tag); },
 	querySelectorAll(sel) {
 		if (sel === ".chip") return byId.chips.children;
@@ -44,7 +47,6 @@ global.matchMedia = () => ({ matches: false });
 global.localStorage = { getItem: () => null, setItem: () => {} };
 global.navigator = {};
 
-const html = fs.readFileSync(__dirname + "/index.html", "utf8");
 const m = html.match(/<script>([\s\S]*?)<\/script>/);
 if (!m) { console.error("FAIL: no inline <script> found"); process.exit(1); }
 eval(m[1]);
@@ -58,10 +60,10 @@ function check(name, cond, extra) {
 // init: screen fallback prefill (1920x1080) + 24" default diagonal
 check("prefill width 1920", byId.hor.value == 1920, String(byId.hor.value));
 check("prefill height 1080", byId.vert.value == 1080, String(byId.vert.value));
-// 1920x1080 @ 24" -> ~91.9 PPI
-check("big PPI 91.9", byId.bigPpi.innerHTML.includes("91.9"), byId.bigPpi.innerHTML);
+// 1920x1080 @ 24" -> ~91.8 PPI
+check("big PPI 91.8", byId.bigPpi.innerHTML.includes("91.8"), byId.bigPpi.innerHTML);
 check("hash synced", history.calls.some(u => u === "#1920,1080,24"), JSON.stringify(history.calls));
-// monitor thresholds [100,150,300]: 91.9 -> Coarse
+// monitor thresholds [100,150,300]: 91.8 -> Coarse
 check("verdict Coarse (monitor)", byId.verdict.innerHTML.includes("Coarse"), byId.verdict.innerHTML);
 check("verdict mentions monitor", byId.verdict.innerHTML.includes("monitor"), byId.verdict.innerHTML);
 // 10 preset chips built
@@ -72,9 +74,9 @@ devButtons[0].click();
 check("device=phone aria-pressed", devButtons[0].attrs["aria-pressed"] === "true");
 check("verdict says phone", byId.verdict.innerHTML.includes("phone"), byId.verdict.innerHTML);
 
-// print A: 6x4 in @ 300 dpi -> 1800 x 1200 px, 7.2 MP
+// print A: 6x4 in @ 300 dpi -> 1800 x 1200 px, 2.2 MP
 check("print A pixels", byId.printOutA.innerHTML.includes("1,800") && byId.printOutA.innerHTML.includes("1,200"), byId.printOutA.innerHTML);
-check("print A MP", byId.printOutA.innerHTML.includes("7.2 MP"), byId.printOutA.innerHTML);
+check("print A MP", byId.printOutA.innerHTML.includes("2.2 MP"), byId.printOutA.innerHTML);
 check("print A quality", byId.printOutA.innerHTML.includes("photo quality"), byId.printOutA.innerHTML);
 
 // print B: 1800x1200 px @ 300 dpi -> 6.00" x 4.00"
@@ -84,14 +86,31 @@ check("print B size", byId.printOutB.innerHTML.includes("6.00&quot;") && byId.pr
 byId.printModeB.click();
 check("print mode B shown", byId.printB.hidden === false && byId.printA.hidden === true);
 
-// compare: A=1920x1080@24 (91.9) vs B=2560x1440@27 (~108.8) -> B wins
-check("compare A PPI", byId.aP.innerHTML.includes("91.9"), byId.aP.innerHTML);
+// compare defaults: A=91.8, B=108.8, C=137.7 -> C wins
+check("compare A PPI", byId.aP.innerHTML.includes("91.8"), byId.aP.innerHTML);
 check("compare B PPI", byId.bP.innerHTML.includes("108.8"), byId.bP.innerHTML);
-check("compare B wins", byId.sideB.classList.contains("win") && !byId.sideA.classList.contains("win"));
+check("compare C PPI", byId.cP.innerHTML.includes("137.7"), byId.cP.innerHTML);
+check("compare C wins", byId.sideC.classList.contains("win") && !byId.sideA.classList.contains("win") && !byId.sideB.classList.contains("win"));
+
+// drop C -> B is sole max -> B wins
+byId.c3D.value = "";
+byId.c3D.listeners.input.forEach(f => f());
+check("compare B wins", byId.sideB.classList.contains("win") && !byId.sideA.classList.contains("win") && !byId.sideC.classList.contains("win"));
 
 // fillA copies current calculator values into A
 byId.fillA.click();
 check("fillA copies", byId.aW.value == 1920 && byId.aH.value == 1080, byId.aW.value + "x" + byId.aH.value);
+
+// re-enter C: C wins again
+byId.c3W.value = "3840"; byId.c3H.value = "2160"; byId.c3D.value = "32";
+byId.c3D.listeners.input.forEach(f => f());
+check("compare C re-enter PPI", byId.cP.innerHTML.includes("137.7"), byId.cP.innerHTML);
+check("compare C re-enter wins", byId.sideC.classList.contains("win") && !byId.sideA.classList.contains("win") && !byId.sideB.classList.contains("win"));
+
+// compare tie: C matches B (2560x1440@27) -> no winner highlighted
+byId.c3W.value = "2560"; byId.c3H.value = "1440"; byId.c3D.value = "27";
+byId.c3D.listeners.input.forEach(f => f());
+check("compare tie -> none win", !byId.sideA.classList.contains("win") && !byId.sideB.classList.contains("win") && !byId.sideC.classList.contains("win"));
 
 console.log(failed === 0 ? "\nALL TESTS PASSED" : "\n" + failed + " TEST(S) FAILED");
 process.exit(failed === 0 ? 0 : 1);

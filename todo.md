@@ -36,7 +36,7 @@
 - [ ] 23. Refresh shot-desktop.png / shot-mobile.png after any visual change (used as og:image)
 
 ## Nice-to-haves / experiments
-- [ ] 24. Compare mode: three screens instead of two
+- [x] 24. Compare mode: three screens instead of two
 - [ ] 25. Sub-pixel / text-rendering explainer section ("what PPI do I actually need?")
 - [ ] 26. Visual PPI comparison strip: same photo rendered at 100/163/300 PPI
 - [ ] 27. Offline support audit once PWA manifest exists
