@@ -150,6 +150,16 @@
 	}
 	.seg button[aria-pressed="true"] { background: var(--card); color: var(--accent-text); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
 	.seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+	.vdist-row { display: inline-flex; align-items: center; gap: 6px; margin-top: 14px; }
+	.vdist-row input {
+		width: 84px; padding: 6px 10px; font-size: 13px; font-weight: 600;
+		font-variant-numeric: tabular-nums; color: var(--text);
+		background: var(--input-bg); border: 1px solid var(--input-border); border-radius: 9px;
+		transition: border-color .15s, box-shadow .15s; appearance: textfield;
+	}
+	.vdist-row input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+	.vdist-row input::-webkit-outer-spin-button, .vdist-row input::-webkit-inner-spin-button { -webkit-appearance: none; }
+	.vdist-unit { font-size: 12.5px; color: var(--text-faint); }
 
 	.btn {
 		appearance: none; cursor: pointer; border: 1px solid var(--card-border);
@@ -395,6 +405,10 @@
 						<button type="button" data-dev="monitor" aria-pressed="true">🖥 Monitor</button>
 						<button type="button" data-dev="tv" aria-pressed="false">📺 TV</button>
 					</div>
+					<div class="vdist-row" title="Blank = use the device's typical distance">
+						<input id="vdist" type="number" min="5" max="2000" step="1" inputmode="numeric" aria-label="Viewing distance in centimeters" placeholder="auto">
+						<span class="vdist-unit">cm</span>
+					</div>
 					<div class="verdict" id="verdict"></div>
 				</div>
 			</div>
@@ -632,10 +646,10 @@ function currentInput() {
 
 /* Device-aware sharpness verdicts: thresholds depend on typical viewing distance */
 const DEVICES = {
-	phone:   { label: "phone",   dist: "~30 cm", t: [150, 300, 450] },
-	tablet:  { label: "tablet",  dist: "~40 cm", t: [120, 220, 350] },
-	monitor: { label: "monitor", dist: "~60 cm", t: [100, 150, 300] },
-	tv:      { label: "TV",      dist: "2–3 m",  t: [60, 100, 150] }
+	phone:   { label: "phone",   dist: "~30 cm", cm: 30,  t: [150, 300, 450] },
+	tablet:  { label: "tablet",  dist: "~40 cm", cm: 40,  t: [120, 220, 350] },
+	monitor: { label: "monitor", dist: "~60 cm", cm: 60,  t: [100, 150, 300] },
+	tv:      { label: "TV",      dist: "2–3 m",  cm: 250, t: [60, 100, 150] }
 };
 const BANDS = [
 	["Coarse", "individual pixels are visible up close."],
@@ -644,11 +658,15 @@ const BANDS = [
 	["Ultra-sharp", "individual pixels cannot be resolved."]
 ];
 let device = "monitor";
+let vdist = 0; // 0 = use the device's typical distance
 function verdictFor(ppi, dev) {
 	const d = DEVICES[dev] || DEVICES.monitor;
-	const i = ppi < d.t[0] ? 0 : ppi < d.t[1] ? 1 : ppi < d.t[2] ? 2 : 3;
+	const dist = vdist > 0 ? vdist : d.cm;
+	const s = d.cm / dist; // closer → higher PPI needed to resolve pixels
+	const i = ppi < d.t[0] * s ? 0 : ppi < d.t[1] * s ? 1 : ppi < d.t[2] * s ? 2 : 3;
 	const [name, desc] = BANDS[i];
-	return "<b>" + name + "</b> — " + desc + " (" + d.label + ", viewed from " + d.dist + ")";
+	const distLabel = vdist > 0 ? vdist + " cm" : d.dist;
+	return "<b>" + name + "</b> — " + desc + " (" + d.label + ", viewed from " + distLabel + ")";
 }
 
 function update() {
@@ -953,6 +971,11 @@ document.querySelectorAll("#devSeg button").forEach(b =>
 			x.setAttribute("aria-pressed", String(x === b)));
 		update();
 	}));
+$("vdist").addEventListener("input", () => {
+	const v = parseInt($("vdist").value, 10);
+	vdist = v > 0 ? Math.min(2000, v) : 0;
+	update();
+});
 
 /* ---------- print resolution (DPI) ---------- */
 function printQuality(dpi) {

@@ -7,7 +7,7 @@
 - [ ] 4. Monitor size presets (24", 27", 32", 34" ultrawide) alongside device classes
 
 ## Calculation & results
-- [ ] 5. Viewing-distance input → "sharp at arm's length?" verdict refinement (beyond device class)
+- [x] 5. Viewing-distance input → "sharp at arm's length?" verdict refinement (beyond device class)
 - [ ] 6. Physical size in both cm and inches simultaneously in results table
 - [ ] 7. Copy-results button (plain text summary of all computed values)
 - [ ] 8. Show pixel dimensions of physical size when given PPI instead of resolution (PPI → resolution)
