@@ -285,6 +285,19 @@
 	.ratio-chip:hover { color: var(--text); border-color: var(--accent); }
 	.ratio-chip.active { color: var(--accent-text); border-color: var(--accent); background: var(--accent-soft); }
 	.ratio-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+	/* monitor size presets */
+	.sizes { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+	.sizes .hint { font-size: 12.5px; color: var(--text-faint); margin-right: 2px; }
+	.size-chip {
+		font: 600 12.5px/1.2 inherit; font-variant-numeric: tabular-nums;
+		color: var(--text-dim); padding: 4px 10px; text-align: left;
+		background: var(--input-bg); border: 1px solid var(--input-border); border-radius: 9px;
+		cursor: pointer; transition: color .15s, border-color .15s, background .15s;
+	}
+	.size-chip .sub { display: block; font-size: 11px; line-height: 1.3; color: var(--text-faint); }
+	.size-chip:hover { color: var(--text); border-color: var(--accent); }
+	.size-chip:hover .sub { color: var(--text-dim); }
+	.size-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 	/* ============ compare ============ */
 	.cmp { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; padding: 22px; }
 	.cmp .side {
@@ -387,6 +400,13 @@
 				<button type="button" class="ratio-chip" data-ratio="21:9">21:9</button>
 				<button type="button" class="ratio-chip" data-ratio="3:2">3:2</button>
 				<button type="button" class="ratio-chip" data-ratio="4:3">4:3</button>
+			</div>
+			<div class="sizes" role="group" aria-label="Monitor size presets">
+				<span class="hint">Monitor size:</span>
+				<button type="button" class="size-chip" data-w="1920" data-h="1080" data-d="24">24″<span class="sub">1920×1080</span></button>
+				<button type="button" class="size-chip" data-w="2560" data-h="1440" data-d="27">27″<span class="sub">2560×1440</span></button>
+				<button type="button" class="size-chip" data-w="3840" data-h="2160" data-d="32">32″<span class="sub">3840×2160</span></button>
+				<button type="button" class="size-chip" data-w="5120" data-h="1440" data-d="34">34″ UW<span class="sub">5120×1440</span></button>
 			</div>
 		</form>
 
@@ -640,7 +660,7 @@ function currentInput() {
 	const x = parseInt(hor.value, 10) || 0;
 	const y = parseInt(vert.value, 10) || 0;
 	let d = parseFloat(diag.value) || 0;
-	if (unit === "cm") d = d / 25.4;   // store inches internally
+	if (unit === "cm") d = d / 2.54;   // store inches internally
 	return { x, y, d };
 }
 
@@ -758,7 +778,7 @@ function sourcePresets() {
 function applyPreset(res) {
 	const d = res.d || res.diag || 0;   // custom presets store `d`, built-ins `diag`
 	hor.value = res.w; vert.value = res.h;
-	if (d > 0) diag.value = unit === "cm" ? +(d * 25.4).toFixed(1) : d;
+	if (d > 0) diag.value = unit === "cm" ? +(d * 2.54).toFixed(1) : d;
 	update();
 }
 function saveCustom() {
@@ -870,7 +890,7 @@ function setUnit(u) {
 	if (u === unit) return;
 	const v = parseFloat(diag.value);
 	if (v > 0) {
-		diag.value = u === "cm" ? +(v * 25.4).toFixed(1) : +(v / 25.4).toFixed(2);
+		diag.value = u === "cm" ? +(v * 2.54).toFixed(1) : +(v / 2.54).toFixed(2);
 	}
 	unit = u;
 	$("unitIn").setAttribute("aria-pressed", String(u === "in"));
@@ -890,6 +910,10 @@ document.querySelectorAll(".ratio-chip").forEach(b => b.addEventListener("click"
 	hor.value = nw;
 	vert.value = nh;
 	update();
+}));
+/* ---------- monitor size presets ---------- */
+document.querySelectorAll(".size-chip").forEach(b => b.addEventListener("click", () => {
+	applyPreset({ w: +b.dataset.w, h: +b.dataset.h, d: +b.dataset.d });
 }));
 /* ---------- preset source toggle ---------- */
 function setPresetSource(s) {

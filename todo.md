@@ -4,7 +4,7 @@
 - [x] 1. Custom resolution input as presets (user-added, stored in localStorage)
 - [x] 2. More preset sources: toggle between Steam survey top-10 and common device list
 - [x] 3. Common aspect-ratio helper chips (16:9, 16:10, 21:9, 3:2, 4:3) that fill resolution fields
-- [ ] 4. Monitor size presets (24", 27", 32", 34" ultrawide) alongside device classes
+- [x] 4. Monitor size presets (24", 27", 32", 34" ultrawide) alongside device classes
 
 ## Calculation & results
 - [x] 5. Viewing-distance input → "sharp at arm's length?" verdict refinement (beyond device class)
