@@ -263,6 +263,18 @@
 	/* ============ device segmented control ============ */
 	.devseg { margin-top: 14px; display: inline-flex; }
 
+	/* aspect-ratio helper chips */
+	.ratios { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+	.ratios .hint { font-size: 12.5px; color: var(--text-faint); margin-right: 2px; }
+	.ratio-chip {
+		font: 600 12.5px/1 inherit; font-variant-numeric: tabular-nums;
+		color: var(--text-dim); padding: 5px 9px;
+		background: var(--input-bg); border: 1px solid var(--input-border); border-radius: 99px;
+		cursor: pointer; transition: color .15s, border-color .15s, background .15s;
+	}
+	.ratio-chip:hover { color: var(--text); border-color: var(--accent); }
+	.ratio-chip.active { color: var(--accent-text); border-color: var(--accent); background: var(--accent-soft); }
+	.ratio-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 	/* ============ compare ============ */
 	.cmp { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; padding: 22px; }
 	.cmp .side {
@@ -357,6 +369,14 @@
 			<div class="seg" role="group" aria-label="Diagonal unit">
 				<button type="button" id="unitIn" aria-pressed="true">inches</button>
 				<button type="button" id="unitCm" aria-pressed="false">cm</button>
+			</div>
+			<div class="ratios" role="group" aria-label="Aspect ratio helper">
+				<span class="hint">Ratio:</span>
+				<button type="button" class="ratio-chip" data-ratio="16:9">16:9</button>
+				<button type="button" class="ratio-chip" data-ratio="16:10">16:10</button>
+				<button type="button" class="ratio-chip" data-ratio="21:9">21:9</button>
+				<button type="button" class="ratio-chip" data-ratio="3:2">3:2</button>
+				<button type="button" class="ratio-chip" data-ratio="4:3">4:3</button>
 			</div>
 		</form>
 
@@ -663,6 +683,8 @@ function update() {
 	$("stPitch").innerHTML = hasPpi ? fmt(r.dotPitch, 3) + " <small>mm</small>" : "—";
 	$("stMp").textContent = fmt(x * y / 1e6, 2);
 	$("stAspect").textContent = aspectName(x, y);
+	document.querySelectorAll(".ratio-chip").forEach(b =>
+		b.classList.toggle("active", aspectName(x, y) === b.dataset.ratio));
 	$("stSize").innerHTML = fmt(r.xd, 2) + "″ × " + fmt(r.yd, 2) + "″<br><small>" + fmt(r.wCm, 1) + " × " + fmt(r.hCm, 1) + " cm</small>";
 	$("stArea").innerHTML = fmt(r.areaIn, 1) + " in²<br><small>" + fmt(r.areaCm, 0) + " cm²</small>";
 	$("stSq").innerHTML = hasPpi ? fmt(r.sqppi, 0) : "—";
@@ -839,6 +861,18 @@ function setUnit(u) {
 }
 $("unitIn").addEventListener("click", () => setUnit("in"));
 $("unitCm").addEventListener("click", () => setUnit("cm"));
+/* ---------- aspect-ratio helper chips ---------- */
+const RATIO_STD_W = { "16:9": 1920, "16:10": 1920, "21:9": 2560, "3:2": 1920, "4:3": 1280 };
+document.querySelectorAll(".ratio-chip").forEach(b => b.addEventListener("click", () => {
+	const v = RATIOS.find(([n]) => n === b.dataset.ratio)[1];
+	const w = parseInt(hor.value, 10) || 0;
+	const h = parseInt(vert.value, 10) || 0;
+	const nw = w > 0 ? w : (h > 0 ? Math.round(h * v) : RATIO_STD_W[b.dataset.ratio]);
+	const nh = h > 0 && w === 0 ? h : Math.round(nw / v);
+	hor.value = nw;
+	vert.value = nh;
+	update();
+}));
 /* ---------- preset source toggle ---------- */
 function setPresetSource(s) {
 	if (s === presetSource) return;
