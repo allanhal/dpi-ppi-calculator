@@ -74,18 +74,6 @@ devButtons[0].click();
 check("device=phone aria-pressed", devButtons[0].attrs["aria-pressed"] === "true");
 check("verdict says phone", byId.verdict.innerHTML.includes("phone"), byId.verdict.innerHTML);
 
-// print A: 6x4 in @ 300 dpi -> 1800 x 1200 px, 2.2 MP
-check("print A pixels", byId.printOutA.innerHTML.includes("1,800") && byId.printOutA.innerHTML.includes("1,200"), byId.printOutA.innerHTML);
-check("print A MP", byId.printOutA.innerHTML.includes("2.2 MP"), byId.printOutA.innerHTML);
-check("print A quality", byId.printOutA.innerHTML.includes("photo quality"), byId.printOutA.innerHTML);
-
-// print B: 1800x1200 px @ 300 dpi -> 6.00" x 4.00"
-check("print B size", byId.printOutB.innerHTML.includes("6.00&quot;") && byId.printOutB.innerHTML.includes("4.00&quot;"), byId.printOutB.innerHTML);
-
-// print mode toggle
-byId.printModeB.click();
-check("print mode B shown", byId.printB.hidden === false && byId.printA.hidden === true);
-
 // compare defaults: A=91.8, B=108.8, C=137.7 -> C wins
 check("compare A PPI", byId.aP.innerHTML.includes("91.8"), byId.aP.innerHTML);
 check("compare B PPI", byId.bP.innerHTML.includes("108.8"), byId.bP.innerHTML);

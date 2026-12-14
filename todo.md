@@ -12,11 +12,6 @@
 - [ ] 7. Copy-results button (plain text summary of all computed values)
 - [ ] 8. Show pixel dimensions of physical size when given PPI instead of resolution (PPI → resolution)
 
-## Print DPI mode
-- [ ] 9. Common paper-size presets (A4, A3, Letter, Legal, 10x15 cm)
-- [ ] 10. Deep-link/print-mode tab as its own state in the shareable URL (#print,...)
-- [ ] 11. "Good / acceptable / low" print quality thresholds per photo vs. text/document
-
 ## Share, links & persistence
 - [ ] 12. Remember last used inputs (resolution, diagonal, unit) in localStorage
 - [ ] 13. "Copy link" button next to the result instead of manual URL

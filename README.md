@@ -10,7 +10,6 @@ A single-page calculator for display pixel density (remake of [sven.de/dpi](http
 - **Top-10 resolution presets** — usage shares from the [Steam Hardware Survey](https://store.steampowered.com/hwsurvey), dot color = resulting PPI.
 - **Device-aware sharpness verdict** — thresholds adapt to phone / tablet / monitor / TV viewing distances.
 - **Compare two screens** — side-by-side PPI + verdict, sharper screen highlighted.
-- **Print resolution (DPI)** — size → required pixels, or pixels → printable size, with quality verdict.
 - **"My screen" auto-detect**, shareable `#w,h,diag` links, light/dark theme (persisted).
 
 ## Deploying
